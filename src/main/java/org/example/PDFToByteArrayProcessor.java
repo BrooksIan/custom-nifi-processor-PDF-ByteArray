@@ -21,9 +21,11 @@ import org.apache.nifi.processor.util.StandardValidators;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.zip.GZIPOutputStream;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -37,9 +39,10 @@ import java.util.Set;
         @ReadsAttribute(attribute = "filename", description = "The filename of the PDF file")
 })
 @WritesAttributes({
-        @WritesAttribute(attribute = "pdf.bytearray.size", description = "Size of the PDF byte array in bytes"),
+        @WritesAttribute(attribute = "pdf.bytearray.size", description = "Size of the PDF byte array in bytes (compressed size if compression enabled)"),
         @WritesAttribute(attribute = "pdf.page.count", description = "Number of pages in the PDF document"),
-        @WritesAttribute(attribute = "pdf.valid", description = "Whether the PDF is valid (always true if routed to SUCCESS)")
+        @WritesAttribute(attribute = "pdf.valid", description = "Whether the PDF is valid (always true if routed to SUCCESS)"),
+        @WritesAttribute(attribute = "pdf.compressed", description = "Whether the content is GZIP-compressed (true when compression enabled)")
 })
 public class PDFToByteArrayProcessor extends AbstractProcessor {
 
@@ -63,6 +66,16 @@ public class PDFToByteArrayProcessor extends AbstractProcessor {
             .addValidator(StandardValidators.BOOLEAN_VALIDATOR)
             .build();
 
+    public static final PropertyDescriptor COMPRESS_CONTENT = new PropertyDescriptor.Builder()
+            .name("Compress Content")
+            .displayName("Compress Content")
+            .description("If true, GZIP-compresses the PDF bytes before writing to the FlowFile. Use with ByteArrayToPDFProcessor 'Content is compressed' for round-trip.")
+            .required(true)
+            .defaultValue("false")
+            .allowableValues("true", "false")
+            .addValidator(StandardValidators.BOOLEAN_VALIDATOR)
+            .build();
+
     public static final Relationship SUCCESS = new Relationship.Builder()
             .name("SUCCESS")
             .description("FlowFiles that were successfully converted to byte arrays")
@@ -81,6 +94,7 @@ public class PDFToByteArrayProcessor extends AbstractProcessor {
         final List<PropertyDescriptor> descriptors = new ArrayList<>();
         descriptors.add(VALIDATE_PDF);
         descriptors.add(ADD_METADATA);
+        descriptors.add(COMPRESS_CONTENT);
         this.descriptors = Collections.unmodifiableList(descriptors);
 
         final Set<Relationship> relationships = new HashSet<>();
@@ -113,6 +127,7 @@ public class PDFToByteArrayProcessor extends AbstractProcessor {
 
         boolean validatePdf = context.getProperty(VALIDATE_PDF).asBoolean();
         boolean addMetadata = context.getProperty(ADD_METADATA).asBoolean();
+        boolean compressContent = context.getProperty(COMPRESS_CONTENT).asBoolean();
 
         try {
             // Read the FlowFile content into a byte array
@@ -147,14 +162,30 @@ public class PDFToByteArrayProcessor extends AbstractProcessor {
                 }
             }
 
+            byte[] outputBytes = pdfBytes;
+            if (compressContent) {
+                try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                     GZIPOutputStream gzipOut = new GZIPOutputStream(baos)) {
+                    gzipOut.write(pdfBytes);
+                    gzipOut.finish();
+                    outputBytes = baos.toByteArray();
+                }
+                flowFile = session.putAttribute(flowFile, "pdf.compressed", "true");
+                if (addMetadata) {
+                    flowFile = session.putAttribute(flowFile, "pdf.bytearray.size", String.valueOf(outputBytes.length));
+                    flowFile = session.putAttribute(flowFile, "pdf.original.size", String.valueOf(pdfBytes.length));
+                }
+            }
+
             // Write the byte array back to the FlowFile
+            final byte[] toWrite = outputBytes;
             flowFile = session.write(flowFile, outputStream -> {
-                outputStream.write(pdfBytes);
+                outputStream.write(toWrite);
             });
 
             session.transfer(flowFile, SUCCESS);
-            getLogger().info("Successfully converted PDF to byte array for FlowFile {} (size: {} bytes)", 
-                    flowFile, pdfBytes.length);
+            getLogger().info("Successfully converted PDF to byte array for FlowFile {} (size: {} bytes{})",
+                    flowFile, outputBytes.length, compressContent ? ", compressed" : "");
 
         } catch (Exception e) {
             getLogger().error("Failed to process FlowFile {}: {}", flowFile, e.getMessage(), e);

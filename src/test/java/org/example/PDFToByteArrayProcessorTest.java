@@ -7,11 +7,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.zip.GZIPInputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -119,6 +121,65 @@ public class PDFToByteArrayProcessorTest {
         
         // Empty file should fail validation
         testRunner.assertAllFlowFilesTransferred(PDFToByteArrayProcessor.FAILURE, 1);
+    }
+
+    @Test
+    public void testProcessorWithCompression() throws IOException {
+        byte[] pdfBytes = createMinimalPDF();
+
+        testRunner.setProperty(PDFToByteArrayProcessor.VALIDATE_PDF, "true");
+        testRunner.setProperty(PDFToByteArrayProcessor.ADD_METADATA, "true");
+        testRunner.setProperty(PDFToByteArrayProcessor.COMPRESS_CONTENT, "true");
+
+        testRunner.enqueue(pdfBytes);
+        testRunner.run();
+
+        testRunner.assertAllFlowFilesTransferred(PDFToByteArrayProcessor.SUCCESS, 1);
+
+        List<MockFlowFile> successFiles = testRunner.getFlowFilesForRelationship(PDFToByteArrayProcessor.SUCCESS);
+        MockFlowFile result = successFiles.get(0);
+
+        byte[] resultBytes = testRunner.getContentAsByteArray(result);
+        // Result should be GZIP-compressed (starts with GZIP magic 1f 8b)
+        assertTrue(resultBytes.length >= 2);
+        assertEquals((byte) 0x1f, resultBytes[0]);
+        assertEquals((byte) 0x8b, resultBytes[1]);
+
+        assertEquals("true", result.getAttribute("pdf.compressed"));
+        assertTrue(result.getAttribute("pdf.bytearray.size") != null);
+        assertTrue(result.getAttribute("pdf.original.size") != null);
+        assertTrue(Integer.parseInt(result.getAttribute("pdf.original.size")) == pdfBytes.length);
+        assertTrue(Integer.parseInt(result.getAttribute("pdf.bytearray.size")) <= pdfBytes.length);
+
+        // Decompress and verify content matches original PDF
+        try (GZIPInputStream gzipIn = new GZIPInputStream(new ByteArrayInputStream(resultBytes));
+             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = gzipIn.read(buf)) > 0) {
+                baos.write(buf, 0, n);
+            }
+            assertArrayEquals(pdfBytes, baos.toByteArray());
+        }
+    }
+
+    @Test
+    public void testProcessorWithCompressionNoMetadata() throws IOException {
+        byte[] pdfBytes = createMinimalPDF();
+
+        testRunner.setProperty(PDFToByteArrayProcessor.VALIDATE_PDF, "true");
+        testRunner.setProperty(PDFToByteArrayProcessor.ADD_METADATA, "false");
+        testRunner.setProperty(PDFToByteArrayProcessor.COMPRESS_CONTENT, "true");
+
+        testRunner.enqueue(pdfBytes);
+        testRunner.run();
+
+        testRunner.assertAllFlowFilesTransferred(PDFToByteArrayProcessor.SUCCESS, 1);
+        List<MockFlowFile> successFiles = testRunner.getFlowFilesForRelationship(PDFToByteArrayProcessor.SUCCESS);
+        MockFlowFile result = successFiles.get(0);
+
+        assertEquals("true", result.getAttribute("pdf.compressed"));
+        assertNull(result.getAttribute("pdf.original.size"));
     }
 
     /**

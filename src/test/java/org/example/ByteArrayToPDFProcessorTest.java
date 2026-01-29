@@ -6,8 +6,11 @@ import org.apache.nifi.util.TestRunners;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -156,6 +159,58 @@ public class ByteArrayToPDFProcessorTest {
         
         // Verify existing filename is used with .pdf extension
         assertEquals("existing-file.pdf", result.getAttribute("filename"));
+    }
+
+    @Test
+    public void testProcessorWithCompressedContent() throws IOException {
+        byte[] pdfBytes = createMinimalPDF();
+        byte[] compressedBytes = gzip(pdfBytes);
+
+        testRunner.setProperty(ByteArrayToPDFProcessor.VALIDATE_PDF, "true");
+        testRunner.setProperty(ByteArrayToPDFProcessor.ADD_METADATA, "true");
+        testRunner.setProperty(ByteArrayToPDFProcessor.CONTENT_COMPRESSED, "true");
+
+        testRunner.enqueue(compressedBytes);
+        testRunner.run();
+
+        testRunner.assertAllFlowFilesTransferred(ByteArrayToPDFProcessor.SUCCESS, 1);
+        List<MockFlowFile> successFiles = testRunner.getFlowFilesForRelationship(ByteArrayToPDFProcessor.SUCCESS);
+        MockFlowFile result = successFiles.get(0);
+
+        byte[] resultBytes = testRunner.getContentAsByteArray(result);
+        assertArrayEquals(pdfBytes, resultBytes);
+        assertTrue(result.getAttribute("pdf.bytearray.size") != null);
+        assertTrue(result.getAttribute("filename").toLowerCase().endsWith(".pdf"));
+    }
+
+    @Test
+    public void testProcessorWithCompressedContentAuto() throws IOException {
+        byte[] pdfBytes = createMinimalPDF();
+        byte[] compressedBytes = gzip(pdfBytes);
+
+        testRunner.setProperty(ByteArrayToPDFProcessor.VALIDATE_PDF, "true");
+        testRunner.setProperty(ByteArrayToPDFProcessor.ADD_METADATA, "true");
+        testRunner.setProperty(ByteArrayToPDFProcessor.CONTENT_COMPRESSED, "auto");
+
+        java.util.Map<String, String> attributes = new java.util.HashMap<>();
+        attributes.put("pdf.compressed", "true");
+        testRunner.enqueue(compressedBytes, attributes);
+        testRunner.run();
+
+        testRunner.assertAllFlowFilesTransferred(ByteArrayToPDFProcessor.SUCCESS, 1);
+        List<MockFlowFile> successFiles = testRunner.getFlowFilesForRelationship(ByteArrayToPDFProcessor.SUCCESS);
+        MockFlowFile result = successFiles.get(0);
+        byte[] resultBytes = testRunner.getContentAsByteArray(result);
+        assertArrayEquals(pdfBytes, resultBytes);
+    }
+
+    private static byte[] gzip(byte[] input) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzipOut = new GZIPOutputStream(baos)) {
+            gzipOut.write(input);
+            gzipOut.finish();
+        }
+        return baos.toByteArray();
     }
 
     /**

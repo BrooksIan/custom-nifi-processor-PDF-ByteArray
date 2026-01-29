@@ -25,13 +25,15 @@ Both processors validate PDF documents using Apache PDFBox and optionally add me
 
 ### PDFToByteArrayProcessor
 - **PDF to ByteArray Conversion**: Converts PDF FlowFiles to byte arrays
+- **Optional GZIP Compression**: Optionally GZIP-compresses the byte array to reduce size (for larger PDFs)
 - **PDF Validation**: Optionally validates that input is a valid PDF document using Apache PDFBox
 - **Metadata Extraction**: Optionally adds metadata attributes (size, page count, validation status)
 - **Error Handling**: Routes invalid PDFs to FAILURE relationship
-- **Flexible Configuration**: Configurable validation and metadata options
+- **Flexible Configuration**: Configurable validation, metadata, and compression options
 
 ### ByteArrayToPDFProcessor
 - **ByteArray to PDF Conversion**: Converts byte array FlowFiles to PDF documents
+- **Compressed Content Support**: Optionally decompresses GZIP content (use with PDFToByteArrayProcessor compression, or set "Content is compressed" to auto to use `pdf.compressed` attribute)
 - **PDF Validation**: Optionally validates that input byte array represents a valid PDF document
 - **Metadata Extraction**: Optionally adds metadata attributes (size, page count, validation status)
 - **Automatic Filename Handling**: Automatically adds `.pdf` extension to output filename
@@ -50,6 +52,7 @@ Converts PDF FlowFiles to byte arrays.
 |--------------|--------------|-------------|----------|---------------|
 | Validate PDF | Validate PDF | If true, validates that the input is a valid PDF document. If false, processes any input as PDF. | Yes | true |
 | Add Metadata | Add Metadata Attributes | If true, adds metadata attributes about the PDF (page count, size, etc.) to the FlowFile. | Yes | true |
+| Compress Content | Compress Content | If true, GZIP-compresses the PDF bytes before writing. Use with ByteArrayToPDFProcessor "Content is compressed" for round-trip. | Yes | false |
 
 #### Relationships
 
@@ -64,9 +67,11 @@ Converts PDF FlowFiles to byte arrays.
 - `filename`: The filename of the PDF file (if present)
 
 **Output Attributes (when Add Metadata is enabled):**
-- `pdf.bytearray.size`: Size of the PDF byte array in bytes
+- `pdf.bytearray.size`: Size of the byte array in bytes (compressed size if compression enabled)
 - `pdf.page.count`: Number of pages in the PDF document (only when validation is enabled)
 - `pdf.valid`: Whether the PDF is valid (always "true" if routed to SUCCESS, "unknown" if validation is disabled)
+- `pdf.compressed`: Set to "true" when compression is enabled
+- `pdf.original.size`: Original PDF size in bytes (only when compression is enabled and metadata is enabled)
 
 ### ByteArrayToPDFProcessor
 
@@ -79,6 +84,7 @@ Converts byte array FlowFiles to PDF documents.
 | Validate PDF | Validate PDF | If true, validates that the input byte array represents a valid PDF document. If false, processes any input as PDF. | Yes | true |
 | Add Metadata | Add Metadata Attributes | If true, adds metadata attributes about the PDF (page count, size, etc.) to the FlowFile. | Yes | true |
 | PDF Filename | PDF Filename | The filename for the output PDF. If not specified, uses the FlowFile filename or UUID. The .pdf extension will be added automatically if not present. Supports expression language. | No | - |
+| Content is compressed | Content is compressed | If true, the FlowFile content is GZIP-compressed and will be decompressed. If "auto", uses the `pdf.compressed` attribute. | Yes | false |
 
 #### Relationships
 
@@ -91,6 +97,7 @@ Converts byte array FlowFiles to PDF documents.
 
 **Input Attributes:**
 - `filename`: The filename of the input file (if present)
+- `pdf.compressed`: When "Content is compressed" is "auto", indicates if content is GZIP-compressed
 
 **Output Attributes (when Add Metadata is enabled):**
 - `pdf.bytearray.size`: Size of the PDF byte array in bytes
@@ -175,7 +182,11 @@ docker-compose down
 ### Mounted Resources
 
 - **NAR file**: `./target/pdf-to-bytearray-processor-1.0.nar` → `/opt/nifi/nifi-current/lib/`
-- **Test PDF**: `./test-data/test-ireland-cities.pdf` → `/opt/nifi/nifi-current/test-data/`
+- **Test data**: `./test-data/` → `/opt/nifi/nifi-current/test-data/` (all PDFs available for testing)
+  - `test-ireland-cities.pdf` – small test PDF
+  - `An_open_source_approach_to_the_design_an.pdf` – larger PDF for conversion testing
+  - `MKC4.pdf` – larger PDF for conversion testing
+  - `Arduino Robotics.pdf` – larger PDF for conversion testing
 - **Flow templates**: `./testFlowFile.xml` → `/opt/nifi/nifi-current/templates/`
 
 ## Building the Processors
@@ -202,6 +213,23 @@ docker-compose down
    mvn test
    ```
 
+### Force rebuild and redeploy (processor not updating)
+
+If NiFi still uses an old version of the processor after a rebuild:
+
+1. **Force a full rebuild** (removes `target/`, rebuilds with no cache):
+   ```bash
+   ./force-rebuild.sh
+   ```
+   Or manually:
+   ```bash
+   rm -rf target
+   mvn clean package -U
+   docker compose restart
+   ```
+
+2. **In NiFi UI:** Stop any flow that uses the processor, then either remove and re-add the processor to the canvas, or refresh the processor list so NiFi loads the new NAR.
+
 ## Testing
 
 The project includes comprehensive unit tests using JUnit 5 and NiFi Mock framework.
@@ -222,7 +250,7 @@ mvn test
 - **Empty FlowFile Handling**: Tests handling of empty FlowFiles
 - **Filename Handling**: Tests automatic .pdf extension addition (ByteArrayToPDFProcessor)
 
-**Total Test Coverage**: 11 tests (5 for PDFToByteArrayProcessor + 6 for ByteArrayToPDFProcessor)
+**Total Test Coverage**: 15 tests (7 for PDFToByteArrayProcessor + 8 for ByteArrayToPDFProcessor), including compression round-trip
 
 ## Usage Examples
 
@@ -278,7 +306,27 @@ GetFile → PDFToByteArrayProcessor → ByteArrayToPDFProcessor → PutFile
 
 This flow demonstrates converting a PDF to byte array and back to PDF, useful for validation and processing pipelines.
 
-### Example 4: Conversion Without Validation
+### Example 4: Compression for Larger PDFs
+
+**Flow:**
+```
+GetFile → PDFToByteArrayProcessor → ByteArrayToPDFProcessor → PutFile
+```
+
+**Configuration:**
+- **PDFToByteArrayProcessor**: Compress Content: `true`, Validate PDF: `true`, Add Metadata: `true`
+- **ByteArrayToPDFProcessor**: Content is compressed: `auto` (or `true`), Validate PDF: `true`, Add Metadata: `true`
+
+**Input:** A larger PDF document
+
+**Output:**
+- FlowFile content is GZIP-compressed between the two processors (smaller content size)
+- ByteArrayToPDFProcessor decompresses using the `pdf.compressed` attribute when "Content is compressed" is `auto`
+- Final PDF is identical to the original
+
+Use compression when moving large PDFs through the flow to reduce content repository and network usage.
+
+### Example 5: Conversion Without Validation
 
 **Configuration:**
 - Validate PDF: `false`

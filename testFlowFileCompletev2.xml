@@ -2,19 +2,17 @@
 <template encoding-version="1.3">
     <description></description>
     <groupId>e0fc61ad-019b-1000-54a1-0cc3a238936f</groupId>
-    <name>testFlowFileComplete</name>
+    <name>testFlowFileCompletev2</name>
     <snippet>
         <connections>
-            <id>2b6f0e0a-1418-3d24-0000-000000000000</id>
+            <id>893a1b9f-ded1-3a69-0000-000000000000</id>
             <parentGroupId>9f22eedd-588b-3feb-0000-000000000000</parentGroupId>
-            <versionedComponentId>2b6f0e0a-1418-3d24-be39-2ae9db6b30ce</versionedComponentId>
             <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
             <backPressureObjectThreshold>10000</backPressureObjectThreshold>
             <destination>
                 <groupId>9f22eedd-588b-3feb-0000-000000000000</groupId>
-                <id>84695d5c-8a9a-398a-0000-000000000000</id>
+                <id>b2b92079-df94-3b05-0000-000000000000</id>
                 <type>PROCESSOR</type>
-                <versionedComponentId>84695d5c-8a9a-398a-b229-613f04695e3e</versionedComponentId>
             </destination>
             <flowFileExpiration>0 sec</flowFileExpiration>
             <labelIndex>1</labelIndex>
@@ -33,13 +31,13 @@
             <zIndex>0</zIndex>
         </connections>
         <connections>
-            <id>6c2213be-843e-36db-0000-000000000000</id>
+            <id>9284aedc-a417-36f6-0000-000000000000</id>
             <parentGroupId>9f22eedd-588b-3feb-0000-000000000000</parentGroupId>
             <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
             <backPressureObjectThreshold>10000</backPressureObjectThreshold>
             <destination>
                 <groupId>9f22eedd-588b-3feb-0000-000000000000</groupId>
-                <id>19da7621-0970-3582-0000-000000000000</id>
+                <id>7815b141-ef5b-3659-0000-000000000000</id>
                 <type>PROCESSOR</type>
             </destination>
             <flowFileExpiration>0 sec</flowFileExpiration>
@@ -52,14 +50,13 @@
             <selectedRelationships>SUCCESS</selectedRelationships>
             <source>
                 <groupId>9f22eedd-588b-3feb-0000-000000000000</groupId>
-                <id>84695d5c-8a9a-398a-0000-000000000000</id>
+                <id>b2b92079-df94-3b05-0000-000000000000</id>
                 <type>PROCESSOR</type>
-                <versionedComponentId>84695d5c-8a9a-398a-b229-613f04695e3e</versionedComponentId>
             </source>
             <zIndex>0</zIndex>
         </connections>
         <connections>
-            <id>e25cc334-7c2a-3039-0000-000000000000</id>
+            <id>d879cbe4-d71e-328d-0000-000000000000</id>
             <parentGroupId>9f22eedd-588b-3feb-0000-000000000000</parentGroupId>
             <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
             <backPressureObjectThreshold>10000</backPressureObjectThreshold>
@@ -79,92 +76,16 @@
             <selectedRelationships>SUCCESS</selectedRelationships>
             <source>
                 <groupId>9f22eedd-588b-3feb-0000-000000000000</groupId>
-                <id>19da7621-0970-3582-0000-000000000000</id>
+                <id>7815b141-ef5b-3659-0000-000000000000</id>
                 <type>PROCESSOR</type>
             </source>
             <zIndex>0</zIndex>
         </connections>
         <processors>
-            <id>19da7621-0970-3582-0000-000000000000</id>
-            <parentGroupId>9f22eedd-588b-3feb-0000-000000000000</parentGroupId>
-            <position>
-                <x>0.0</x>
-                <y>532.0</y>
-            </position>
-            <bundle>
-                <artifact>pdf-to-bytearray-processor</artifact>
-                <group>org.example</group>
-                <version>1.0</version>
-            </bundle>
-            <config>
-                <backoffMechanism>PENALIZE_FLOWFILE</backoffMechanism>
-                <bulletinLevel>WARN</bulletinLevel>
-                <comments></comments>
-                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
-                <descriptors>
-                    <entry>
-                        <key>Validate PDF</key>
-                        <value>
-                            <name>Validate PDF</name>
-                        </value>
-                    </entry>
-                    <entry>
-                        <key>Add Metadata</key>
-                        <value>
-                            <name>Add Metadata</name>
-                        </value>
-                    </entry>
-                    <entry>
-                        <key>PDF Filename</key>
-                        <value>
-                            <name>PDF Filename</name>
-                        </value>
-                    </entry>
-                </descriptors>
-                <executionNode>ALL</executionNode>
-                <lossTolerant>false</lossTolerant>
-                <maxBackoffPeriod>10 mins</maxBackoffPeriod>
-                <penaltyDuration>30 sec</penaltyDuration>
-                <properties>
-                    <entry>
-                        <key>Validate PDF</key>
-                        <value>true</value>
-                    </entry>
-                    <entry>
-                        <key>Add Metadata</key>
-                        <value>true</value>
-                    </entry>
-                    <entry>
-                        <key>PDF Filename</key>
-                    </entry>
-                </properties>
-                <retryCount>10</retryCount>
-                <runDurationMillis>0</runDurationMillis>
-                <schedulingPeriod>0 sec</schedulingPeriod>
-                <schedulingStrategy>TIMER_DRIVEN</schedulingStrategy>
-                <yieldDuration>1 sec</yieldDuration>
-            </config>
-            <executionNodeRestricted>false</executionNodeRestricted>
-            <name>ByteArrayToPDFProcessor</name>
-            <relationships>
-                <autoTerminate>true</autoTerminate>
-                <name>FAILURE</name>
-                <retry>false</retry>
-            </relationships>
-            <relationships>
-                <autoTerminate>false</autoTerminate>
-                <name>SUCCESS</name>
-                <retry>false</retry>
-            </relationships>
-            <state>STOPPED</state>
-            <style/>
-            <type>org.example.ByteArrayToPDFProcessor</type>
-        </processors>
-        <processors>
             <id>441e324d-6199-3435-0000-000000000000</id>
             <parentGroupId>9f22eedd-588b-3feb-0000-000000000000</parentGroupId>
             <position>
-                <x>4.0</x>
+                <x>16.0</x>
                 <y>0.0</y>
             </position>
             <versionedComponentId>441e324d-6199-3435-875e-c1a736d713cf</versionedComponentId>
@@ -263,7 +184,7 @@
                     </entry>
                     <entry>
                         <key>File Filter</key>
-                        <value>test-ireland-cities.pdf</value>
+                        <value>Arduino Robotics.pdf</value>
                     </entry>
                     <entry>
                         <key>Path Filter</key>
@@ -321,13 +242,12 @@
             <type>org.apache.nifi.processors.standard.GetFile</type>
         </processors>
         <processors>
-            <id>84695d5c-8a9a-398a-0000-000000000000</id>
+            <id>7815b141-ef5b-3659-0000-000000000000</id>
             <parentGroupId>9f22eedd-588b-3feb-0000-000000000000</parentGroupId>
             <position>
-                <x>0.0</x>
-                <y>260.0</y>
+                <x>16.0</x>
+                <y>496.0</y>
             </position>
-            <versionedComponentId>84695d5c-8a9a-398a-b229-613f04695e3e</versionedComponentId>
             <bundle>
                 <artifact>pdf-to-bytearray-processor</artifact>
                 <group>org.example</group>
@@ -351,6 +271,18 @@
                             <name>Add Metadata</name>
                         </value>
                     </entry>
+                    <entry>
+                        <key>PDF Filename</key>
+                        <value>
+                            <name>PDF Filename</name>
+                        </value>
+                    </entry>
+                    <entry>
+                        <key>Content is compressed</key>
+                        <value>
+                            <name>Content is compressed</name>
+                        </value>
+                    </entry>
                 </descriptors>
                 <executionNode>ALL</executionNode>
                 <lossTolerant>false</lossTolerant>
@@ -365,6 +297,13 @@
                         <key>Add Metadata</key>
                         <value>true</value>
                     </entry>
+                    <entry>
+                        <key>PDF Filename</key>
+                    </entry>
+                    <entry>
+                        <key>Content is compressed</key>
+                        <value>auto</value>
+                    </entry>
                 </properties>
                 <retryCount>10</retryCount>
                 <runDurationMillis>0</runDurationMillis>
@@ -373,7 +312,7 @@
                 <yieldDuration>1 sec</yieldDuration>
             </config>
             <executionNodeRestricted>false</executionNodeRestricted>
-            <name>PDFToByteArrayProcessor</name>
+            <name>ByteArrayToPDFProcessor</name>
             <relationships>
                 <autoTerminate>true</autoTerminate>
                 <name>FAILURE</name>
@@ -386,14 +325,14 @@
             </relationships>
             <state>STOPPED</state>
             <style/>
-            <type>org.example.PDFToByteArrayProcessor</type>
+            <type>org.example.ByteArrayToPDFProcessor</type>
         </processors>
         <processors>
             <id>afaa1d84-f4dd-39fa-0000-000000000000</id>
             <parentGroupId>9f22eedd-588b-3feb-0000-000000000000</parentGroupId>
             <position>
-                <x>8.0</x>
-                <y>836.0</y>
+                <x>0.0</x>
+                <y>752.0</y>
             </position>
             <versionedComponentId>afaa1d84-f4dd-39fa-b349-4adb3bc2c58c</versionedComponentId>
             <bundle>
@@ -527,6 +466,83 @@
             <style/>
             <type>org.apache.nifi.processors.standard.LogAttribute</type>
         </processors>
+        <processors>
+            <id>b2b92079-df94-3b05-0000-000000000000</id>
+            <parentGroupId>9f22eedd-588b-3feb-0000-000000000000</parentGroupId>
+            <position>
+                <x>16.0</x>
+                <y>224.0</y>
+            </position>
+            <bundle>
+                <artifact>pdf-to-bytearray-processor</artifact>
+                <group>org.example</group>
+                <version>1.0</version>
+            </bundle>
+            <config>
+                <backoffMechanism>PENALIZE_FLOWFILE</backoffMechanism>
+                <bulletinLevel>WARN</bulletinLevel>
+                <comments></comments>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <descriptors>
+                    <entry>
+                        <key>Validate PDF</key>
+                        <value>
+                            <name>Validate PDF</name>
+                        </value>
+                    </entry>
+                    <entry>
+                        <key>Add Metadata</key>
+                        <value>
+                            <name>Add Metadata</name>
+                        </value>
+                    </entry>
+                    <entry>
+                        <key>Compress Content</key>
+                        <value>
+                            <name>Compress Content</name>
+                        </value>
+                    </entry>
+                </descriptors>
+                <executionNode>ALL</executionNode>
+                <lossTolerant>false</lossTolerant>
+                <maxBackoffPeriod>10 mins</maxBackoffPeriod>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <properties>
+                    <entry>
+                        <key>Validate PDF</key>
+                        <value>true</value>
+                    </entry>
+                    <entry>
+                        <key>Add Metadata</key>
+                        <value>true</value>
+                    </entry>
+                    <entry>
+                        <key>Compress Content</key>
+                        <value>true</value>
+                    </entry>
+                </properties>
+                <retryCount>10</retryCount>
+                <runDurationMillis>0</runDurationMillis>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>TIMER_DRIVEN</schedulingStrategy>
+                <yieldDuration>1 sec</yieldDuration>
+            </config>
+            <executionNodeRestricted>false</executionNodeRestricted>
+            <name>PDFToByteArrayProcessor</name>
+            <relationships>
+                <autoTerminate>true</autoTerminate>
+                <name>FAILURE</name>
+                <retry>false</retry>
+            </relationships>
+            <relationships>
+                <autoTerminate>false</autoTerminate>
+                <name>SUCCESS</name>
+                <retry>false</retry>
+            </relationships>
+            <state>STOPPED</state>
+            <style/>
+            <type>org.example.PDFToByteArrayProcessor</type>
+        </processors>
     </snippet>
-    <timestamp>01/21/2026 14:57:21 UTC</timestamp>
+    <timestamp>01/29/2026 16:01:50 UTC</timestamp>
 </template>

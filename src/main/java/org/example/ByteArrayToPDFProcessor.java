@@ -22,9 +22,12 @@ import org.apache.nifi.processor.util.StandardValidators;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.zip.GZIPInputStream;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -35,7 +38,8 @@ import java.util.Set;
         "and outputs it as a PDF file. Optionally adds metadata attributes about the PDF.")
 @InputRequirement(InputRequirement.Requirement.INPUT_REQUIRED)
 @ReadsAttributes({
-        @ReadsAttribute(attribute = "filename", description = "The filename of the output PDF file (if not set, will use FlowFile UUID)")
+        @ReadsAttribute(attribute = "filename", description = "The filename of the output PDF file (if not set, will use FlowFile UUID)"),
+        @ReadsAttribute(attribute = "pdf.compressed", description = "When 'Content is compressed' is auto, indicates if content is GZIP-compressed")
 })
 @WritesAttributes({
         @WritesAttribute(attribute = "pdf.bytearray.size", description = "Size of the PDF byte array in bytes"),
@@ -75,6 +79,17 @@ public class ByteArrayToPDFProcessor extends AbstractProcessor {
             .expressionLanguageSupported(ExpressionLanguageScope.FLOWFILE_ATTRIBUTES)
             .build();
 
+    public static final PropertyDescriptor CONTENT_COMPRESSED = new PropertyDescriptor.Builder()
+            .name("Content is compressed")
+            .displayName("Content is compressed")
+            .description("If true, the FlowFile content is GZIP-compressed and will be decompressed before conversion. " +
+                    "If 'auto', uses the pdf.compressed attribute from the FlowFile (set by PDFToByteArrayProcessor when compression is enabled).")
+            .required(true)
+            .defaultValue("false")
+            .allowableValues("true", "false", "auto")
+            .addValidator(StandardValidators.NON_EMPTY_VALIDATOR)
+            .build();
+
     public static final Relationship SUCCESS = new Relationship.Builder()
             .name("SUCCESS")
             .description("FlowFiles that were successfully converted to PDF")
@@ -94,6 +109,7 @@ public class ByteArrayToPDFProcessor extends AbstractProcessor {
         descriptors.add(VALIDATE_PDF);
         descriptors.add(ADD_METADATA);
         descriptors.add(PDF_FILENAME);
+        descriptors.add(CONTENT_COMPRESSED);
         this.descriptors = Collections.unmodifiableList(descriptors);
 
         final Set<Relationship> relationships = new HashSet<>();
@@ -127,12 +143,26 @@ public class ByteArrayToPDFProcessor extends AbstractProcessor {
         boolean validatePdf = context.getProperty(VALIDATE_PDF).asBoolean();
         boolean addMetadata = context.getProperty(ADD_METADATA).asBoolean();
         String pdfFilename = context.getProperty(PDF_FILENAME).evaluateAttributeExpressions(flowFile).getValue();
+        String contentCompressedValue = context.getProperty(CONTENT_COMPRESSED).getValue();
+        boolean decompress = "true".equalsIgnoreCase(contentCompressedValue)
+                || ("auto".equalsIgnoreCase(contentCompressedValue) && "true".equals(flowFile.getAttribute("pdf.compressed")));
 
         try {
             // Read the FlowFile content into a byte array
-            byte[] pdfBytes;
+            byte[] rawBytes;
             try (InputStream inputStream = session.read(flowFile)) {
-                pdfBytes = IOUtils.toByteArray(inputStream);
+                rawBytes = IOUtils.toByteArray(inputStream);
+            }
+
+            byte[] pdfBytes;
+            if (decompress) {
+                try (GZIPInputStream gzipIn = new GZIPInputStream(new ByteArrayInputStream(rawBytes));
+                     ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                    IOUtils.copy(gzipIn, baos);
+                    pdfBytes = baos.toByteArray();
+                }
+            } else {
+                pdfBytes = rawBytes;
             }
 
             // Validate PDF if requested
